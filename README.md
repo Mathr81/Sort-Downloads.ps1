@@ -110,20 +110,20 @@ Pour que la surveillance en arrière-plan fonctionne de manière autonome et inv
 Ouvrez une console **PowerShell en tant qu'administrateur** et exécutez les lignes suivantes (pensez à adapter `$ScriptPath` avec l'emplacement réel de votre fichier) :
 
 ```powershell
-# Définissez le chemin réel de votre script
+# 1. Définissez le chemin réel de votre script
 $ScriptPath = "$env:USERPROFILE\Documents\Scripts\Sort-Downloads.ps1"
 
-# Configurez l'action exécutée en arrière-plan (masquée)
-$Action = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-NoProfile -WindowStyle Hidden -File `"$ScriptPath`" -Watch -GraceDays 3"
+# 2. Configurez l'action en appelant conhost avec le paramètre --headless
+$Action = New-ScheduledTaskAction -Execute "C:\Windows\System32\conhost.exe" -Argument "--headless pwsh.exe -NoProfile -File `"$ScriptPath`" -Watch -GraceDays 3"
 
-# Configurez le déclencheur à l'ouverture de votre session utilisateur
+# 3. Configurez le déclencheur à l'ouverture de votre session
 $Trigger = New-ScheduledTaskTrigger -AtLogOn
 
-# Autorise l'exécution sur PC portable même en mode batterie
+# 4. Autoriser l'exécution sur batterie (PC portables)
 $Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 
-# Enregistre la tâche planifiée
-Register-ScheduledTask -TaskName "Sort-Downloads-Watcher" -Action $Action -Trigger $Trigger -Settings $Settings -Description "Tri automatique du dossier Downloads" -Force
+# 5. Enregistrez la tâche (cela va écraser la tâche précédente)
+Register-ScheduledTask -TaskName "Sort-Downloads-Watcher" -Action $Action -Trigger $Trigger -Settings $Settings -Description "Surveillance et tri en arrière-plan du dossier Téléchargements (Invisible)" -Force
 ```
 
 *Pour supprimer la tâche planifiée plus tard, utilisez simplement la commande :*
