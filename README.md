@@ -42,3 +42,109 @@ Downloads/
 ├── SaveGames/           # .sav...
 ├── Torrents/            # .torrent, .magnet...
 └── Videos/              # .mp4, .mkv, .avi, .mpeg...
+```
+
+---
+
+## 🚀 Utilisation
+
+Ouvrez un terminal PowerShell (PowerShell 7+ recommandé) et utilisez les commandes suivantes :
+
+### Options de commande
+
+| Paramètre | Rôle |
+|---|---|
+| `-Watch` | Démarre la surveillance continue en arrière-plan. |
+| `-DryRun` | Simule l'opération de tri (affiche ce qui serait fait sans déplacer de fichiers). |
+| `-Undo` | Annule la dernière action de tri à l'aide de l'historique de log. |
+| `-GraceDays <int>` | Nombre de jours avant qu'un fichier soit trié (valeur par défaut : `3`). Utilisez `0` pour un tri immédiat. |
+| `-ExcludePatterns <string[]>` | Liste de masques de noms à ignorer complètement lors du tri. |
+
+### Exemples d'exécution
+
+* **Tri manuel standard (avec Inbox de 3 jours) :**
+  ```powershell
+  .\Sort-Downloads.ps1
+  ```
+
+* **Tri manuel immédiat (ignorer l'Inbox de 3 jours) :**
+  ```powershell
+  .\Sort-Downloads.ps1 -GraceDays 0
+  ```
+
+* **Simulation (Dry Run) pour vérifier ce qui va être déplacé :**
+  ```powershell
+  .\Sort-Downloads.ps1 -DryRun
+  ```
+
+* **Lancer la surveillance active en excluant certains fichiers :**
+  ```powershell
+  .\Sort-Downloads.ps1 -Watch -ExcludePatterns "Projet_En_Cours*", "CV-*.pdf"
+  ```
+
+* **Annuler le dernier tri effectué :**
+  ```powershell
+  .\Sort-Downloads.ps1 -Undo
+  ```
+
+---
+
+## 🛠️ Installation et configuration de base
+
+1. **Cloner ou télécharger le dépôt** :
+   Récupérez le fichier `Sort-Downloads.ps1`.
+2. **Déplacer le script** :
+   Pour éviter que le script ne s'auto-classe dans la catégorie *Code*, placez-le en dehors de votre dossier `Téléchargements` (par exemple dans `C:\Users\VotreNom\Documents\Scripts\`).
+3. **Autoriser l'exécution des scripts PowerShell (si nécessaire)** :
+   Si Windows bloque l'exécution, lancez cette commande dans votre console en tant qu'administrateur :
+   ```powershell
+   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+   ```
+
+---
+
+## 🔄 Automatisation : Lancement au démarrage de Windows
+
+Pour que la surveillance en arrière-plan fonctionne de manière autonome et invisible (sans ouvrir de fenêtre de terminal à l'écran), vous pouvez créer une tâche planifiée à l'aide de PowerShell.
+
+Ouvrez une console **PowerShell en tant qu'administrateur** et exécutez les lignes suivantes (pensez à adapter `$ScriptPath` avec l'emplacement réel de votre fichier) :
+
+```powershell
+# Définissez le chemin réel de votre script
+$ScriptPath = "$env:USERPROFILE\Documents\Scripts\Sort-Downloads.ps1"
+
+# Configurez l'action exécutée en arrière-plan (masquée)
+$Action = New-ScheduledTaskAction -Execute "pwsh.exe" -Argument "-NoProfile -WindowStyle Hidden -File `"$ScriptPath`" -Watch -GraceDays 3"
+
+# Configurez le déclencheur à l'ouverture de votre session utilisateur
+$Trigger = New-ScheduledTaskTrigger -AtLogOn
+
+# Autorise l'exécution sur PC portable même en mode batterie
+$Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+
+# Enregistre la tâche planifiée
+Register-ScheduledTask -TaskName "Sort-Downloads-Watcher" -Action $Action -Trigger $Trigger -Settings $Settings -Description "Tri automatique du dossier Downloads" -Force
+```
+
+*Pour supprimer la tâche planifiée plus tard, utilisez simplement la commande :*
+```powershell
+Unregister-ScheduledTask -TaskName "Sort-Downloads-Watcher" -Confirm:$false
+```
+
+---
+
+## 📝 Personnalisation
+
+Le dictionnaire `$Categories` au début du script est facilement éditable. Si vous souhaitez créer une nouvelle catégorie ou associer de nouvelles extensions à une catégorie existante, modifiez simplement cette structure ordonnée :
+
+```powershell
+$Categories = [ordered]@{
+    "MaNouvelleCategorie" = @(".ext1", ".ext2")
+    "Images"              = @(".jpg", ".png", ...)
+    # ...
+}
+```
+
+## ⚖️ Licence
+
+Ce projet est distribué sous la licence [MIT](LICENSE). Vous pouvez librement l'utiliser, le modifier et le distribuer.
